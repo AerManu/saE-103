@@ -1,17 +1,26 @@
 import os
+import sys
 import time
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
 
-from fenetre import DOSSIER_PROJET
+from chemins import DOSSIER_SRC, DOSSIER_A_TRAITER, coffre_ouvert
+from journal import journaliser
 
-DOSSIER_SRC = os.path.dirname(os.path.abspath(__file__))
 PAGE_ENVOI = os.path.join(DOSSIER_SRC, "page_envoi.html")
-DOSSIER_A_TRAITER = os.path.join(DOSSIER_PROJET, "tickets", "a_traiter")
-PORT = 8000
+TAILLE_MAX = 20 * 1024 * 1024   # 20 Mo : largement assez pour une photo de téléphone
+
+# Port donné en argument (le service systemd lance "serveur.py 80"), 8000 par défaut pour les tests
+PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
 
 
 class ServeurTickets(BaseHTTPRequestHandler):
+
+    def repondre(self, code, message=""):
+        self.send_response(code)
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.end_headers()
+        self.wfile.write(message.encode())
 
     def do_GET(self):
         """Le téléphone demande la page : on lui envoie page_envoi.html."""
@@ -26,16 +35,25 @@ class ServeurTickets(BaseHTTPRequestHandler):
         """Le téléphone envoie une photo sur /envoi?nom=... : on l'enregistre dans a_traiter."""
         adresse = urlparse(self.path)
         if adresse.path != "/envoi":
-            self.send_response(404)
-            self.end_headers()
-            return
+            return self.repondre(404, "Adresse inconnue")
+
+        # Coffre verrouillé : on refuse plutôt que d'écrire en clair sur le disque
+        if not coffre_ouvert():
+            return self.repondre(503, "Coffre verrouillé sur le poste")
+
+        # Taille annoncée : absente ou énorme -> refus (évite qu'on remplisse la carte SD)
+        try:
+            taille = int(self.headers["Content-Length"])
+        except (TypeError, ValueError):
+            return self.repondre(411, "Taille manquante")
+        if taille > TAILLE_MAX:
+            return self.repondre(413, "Fichier trop gros")
 
         # Nom du fichier : basename empêche les noms piégés du genre ../../src/app.py
         nom = parse_qs(adresse.query).get("nom", ["photo.jpg"])[0]
         nom = os.path.basename(nom) or "photo.jpg"
         nom = time.strftime("%Y%m%d_%H%M%S") + "_" + nom
 
-        taille = int(self.headers["Content-Length"])
         donnees = self.rfile.read(taille)
 
         # On écrit d'abord dans un fichier .part (ignoré par le surveillant),
@@ -46,12 +64,11 @@ class ServeurTickets(BaseHTTPRequestHandler):
             f.write(donnees)
         os.replace(temporaire, destination)
 
+        journaliser("RECU", nom, f"{taille} octets")
         print("Ticket reçu :", nom)
-        self.send_response(200)
-        self.end_headers()
+        self.repondre(200, "OK")
 
 
 if __name__ == "__main__":
-    os.makedirs(DOSSIER_A_TRAITER, exist_ok=True)
     print(f"Serveur lancé sur le port {PORT}")
     HTTPServer(("0.0.0.0", PORT), ServeurTickets).serve_forever()

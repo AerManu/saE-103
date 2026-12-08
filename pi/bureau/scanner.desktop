@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Scanner un ticket
+Exec=python3 __PROJET__/src/scanner.py
+Path=__PROJET__/src
+Icon=camera-photo
+Terminal=false

@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Sauvegarder maintenant
+Exec=sh -c '__PROJET__/pi/sauvegarde.sh && notify-send "Poste comptable" "Sauvegarde terminee"'
+Icon=drive-harddisk
+Terminal=false

@@ -1,0 +1,176 @@
+#!/bin/bash
+# =====================================================================
+#  Installation complète du poste comptable sur le Raspberry Pi
+#
+#  Usage (depuis le dossier sae103, avec ton compte admin) :
+#      sudo bash pi/install.sh
+#
+#  On peut le relancer sans risque : il met à jour le code et ne recrée
+#  pas ce qui existe déjà (compte, coffre...).
+# =====================================================================
+set -e
+
+if [ "$(id -u)" -ne 0 ]; then
+    echo "Lance-le avec sudo :  sudo bash pi/install.sh"
+    exit 1
+fi
+
+SOURCE="$(cd "$(dirname "$0")/.." && pwd)"   # le dossier sae103 (git)
+CIBLE="/opt/poste-comptable"                 # où le code est installé
+COMPTE="comptable"                           # compte du comptable, SANS droits admin
+MAISON="/home/$COMPTE"
+COFFRE="$MAISON/.coffre_compta"              # coffre CHIFFRÉ (illisible sur le disque)
+DONNEES="$CIBLE/donnees"                     # coffre DÉCHIFFRÉ (quand il est déverrouillé)
+ADMIN="${SUDO_USER:-}"                       # l'admin qui lance l'install (ex. pi)
+
+etape() { echo; echo "== $1 =="; }
+
+etape "1. Paquets"
+apt-get update
+apt-get install -y tesseract-ocr tesseract-ocr-fra python3-pil python3-tk \
+    python3-sklearn python3-reportlab gocryptfs rsync gnucash qrencode \
+    libnotify-bin xdg-utils ufw unattended-upgrades
+
+etape "2. Compte « $COMPTE » sans droits admin"
+if ! id "$COMPTE" > /dev/null 2>&1; then
+    adduser --disabled-password --gecos "Comptable" "$COMPTE"
+    echo "Choisis le mot de passe de SESSION du comptable :"
+    until passwd "$COMPTE"; do echo "On recommence."; done
+else
+    echo "Le compte existe déjà."
+fi
+# Jamais dans le groupe sudo : il ne peut ni installer, ni modifier le système
+deluser "$COMPTE" sudo > /dev/null 2>&1 || true
+
+etape "3. Code installé dans $CIBLE (propriété de root : le comptable ne peut pas le modifier)"
+mkdir -p "$CIBLE"
+rsync -a --delete \
+    --exclude ".git" --exclude ".idea" --exclude ".venv" --exclude "__pycache__" \
+    --exclude "tessdata" --exclude "tickets" --exclude "exports" --exclude "donnees" \
+    "$SOURCE/" "$CIBLE/"
+chown -R root:root "$CIBLE"
+chmod -R u=rwX,go=rX "$CIBLE"
+chmod 755 "$CIBLE"/pi/*.sh
+python3 -m compileall -q "$CIBLE/src" || true   # précompile (le comptable ne peut pas écrire dans src)
+
+etape "4. Coffre chiffré (gocryptfs) pour tickets/ et exports/"
+mkdir -p "$DONNEES"
+chown "$COMPTE:$COMPTE" "$DONNEES"
+chmod 700 "$DONNEES"
+if [ -f "$COFFRE/gocryptfs.conf" ]; then
+    echo "Le coffre existe déjà, on n'y touche pas."
+elif [ -n "$ADMIN" ] && [ -f "/home/$ADMIN/.coffre_compta/gocryptfs.conf" ]; then
+    # Ancienne installation : le coffre était chez l'admin. On le déplace tel quel
+    # (fichiers chiffrés), le mot de passe reste le même.
+    echo "Coffre trouvé chez $ADMIN : on le transfère au comptable (même mot de passe)."
+    mountpoint -q "$SOURCE/donnees" 2> /dev/null && umount "$SOURCE/donnees" || true
+    cp -a "/home/$ADMIN/.coffre_compta" "$COFFRE"
+    chown -R "$COMPTE:$COMPTE" "$COFFRE"
+    echo "L'ancien coffre est conservé dans /home/$ADMIN/.coffre_compta (à supprimer quand tout marche)."
+else
+    sudo -u "$COMPTE" mkdir -p "$COFFRE"
+    echo
+    echo ">>> Choisis le mot de passe du COFFRE (à ne surtout pas oublier : sans lui, données perdues)"
+    sudo -u "$COMPTE" gocryptfs -init "$COFFRE"
+    echo ">>> Retape-le pour ouvrir le coffre une première fois"
+    sudo -u "$COMPTE" gocryptfs "$COFFRE" "$DONNEES"
+    sudo -u "$COMPTE" mkdir -p "$DONNEES/tickets/a_traiter" "$DONNEES/tickets/traites" \
+                               "$DONNEES/tickets/doublons" "$DONNEES/exports"
+    umount "$DONNEES"
+fi
+# Le code écrit dans tickets/ et exports/... qui pointent en fait dans le coffre
+ln -sfn "$DONNEES/tickets" "$CIBLE/tickets"
+ln -sfn "$DONNEES/exports" "$CIBLE/exports"
+
+etape "5. Serveur web au démarrage (systemd, port 80, tourne en tant que $COMPTE)"
+sed -e "s|__PROJET__|$CIBLE|g" -e "s|__USER__|$COMPTE|g" \
+    "$CIBLE/pi/compta-serveur.service" > /etc/systemd/system/compta-serveur.service
+systemctl daemon-reload
+systemctl enable compta-serveur.service
+systemctl restart compta-serveur.service
+
+etape "6. Bureau du comptable : icônes + surveillant lancé à l'ouverture de session"
+# On fixe le nom du dossier Bureau (sinon il peut s'appeler Desktop ou Bureau selon la langue)
+sudo -u "$COMPTE" mkdir -p "$MAISON/.config/autostart" "$MAISON/.config/libfm" "$MAISON/Desktop"
+if [ ! -f "$MAISON/.config/user-dirs.dirs" ]; then
+    echo 'XDG_DESKTOP_DIR="$HOME/Desktop"' > "$MAISON/.config/user-dirs.dirs"
+fi
+# Double-clic sur une icône = la lancer directement (sans la question « Exécuter ? »)
+LIBFM="$MAISON/.config/libfm/libfm.conf"
+if [ ! -f "$LIBFM" ]; then
+    printf "[config]\nquick_exec=1\n" > "$LIBFM"
+elif grep -q "^quick_exec=" "$LIBFM"; then
+    sed -i "s/^quick_exec=.*/quick_exec=1/" "$LIBFM"
+else
+    sed -i "/^\[config\]/a quick_exec=1" "$LIBFM"
+fi
+sed "s|__PROJET__|$CIBLE|g" "$CIBLE/pi/surveillant.desktop" > "$MAISON/.config/autostart/surveillant.desktop"
+for f in "$CIBLE"/pi/bureau/*.desktop "$CIBLE"/pi/securite_bureau/*.desktop; do
+    cible="$MAISON/Desktop/$(basename "$f")"
+    sed "s|__PROJET__|$CIBLE|g" "$f" > "$cible"
+    chmod 755 "$cible"
+done
+qrencode -s 10 -o "$MAISON/Desktop/QR_envoi_ticket.png" "http://compta.local"
+chown -R "$COMPTE:$COMPTE" "$MAISON/.config" "$MAISON/Desktop"
+
+etape "7. Sauvegarde automatique du coffre toutes les heures (cron du comptable)"
+( crontab -u "$COMPTE" -l 2> /dev/null | grep -v sauvegarde.sh ; \
+  echo "0 * * * * $CIBLE/pi/sauvegarde.sh >> $MAISON/sauvegarde.log 2>&1" ) | crontab -u "$COMPTE" -
+
+etape "8. Pare-feu (ufw) : tout est bloqué sauf le site d'envoi"
+ufw --force reset > /dev/null
+ufw default deny incoming
+ufw default allow outgoing
+ufw allow 80/tcp comment "site d'envoi des tickets"
+ufw allow 5353/udp comment "mDNS : pour que compta.local fonctionne"
+if systemctl is-enabled ssh > /dev/null 2>&1; then
+    ufw limit 22/tcp comment "SSH admin (limite les essais de mot de passe)"
+fi
+ufw --force enable
+ufw status verbose
+
+etape "9. Mises à jour de sécurité automatiques, la nuit"
+cat > /etc/apt/apt.conf.d/20auto-upgrades <<'EOF'
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+APT::Periodic::AutocleanInterval "7";
+EOF
+# Par défaut seuls les paquets Debian sont mis à jour : on ajoute ceux de Raspberry Pi
+cat > /etc/apt/apt.conf.d/51unattended-upgrades-raspberrypi <<'EOF'
+Unattended-Upgrade::Origins-Pattern {
+        "origin=Raspberry Pi Foundation,codename=${distro_codename},label=Raspberry Pi Foundation";
+};
+EOF
+# Installation vers 3 h du matin (au lieu de « n'importe quand dans la journée »)
+mkdir -p /etc/systemd/system/apt-daily-upgrade.timer.d
+cat > /etc/systemd/system/apt-daily-upgrade.timer.d/nuit.conf <<'EOF'
+[Timer]
+OnCalendar=
+OnCalendar=*-*-* 03:00
+RandomizedDelaySec=30m
+EOF
+systemctl daemon-reload
+systemctl enable --now apt-daily.timer apt-daily-upgrade.timer
+
+etape "10. Nom réseau compta.local + bureau avec écran de connexion"
+raspi-config nonint do_hostname compta
+raspi-config nonint do_boot_behaviour B3   # pas de connexion automatique : mot de passe obligatoire
+
+etape "11. Nettoyage de l'ancienne installation (dans le compte de $ADMIN)"
+if [ -n "$ADMIN" ] && [ "$ADMIN" != "root" ] && [ "$ADMIN" != "$COMPTE" ]; then
+    ANCIEN="/home/$ADMIN"
+    rm -f "$ANCIEN/.config/autostart/surveillant.desktop"
+    for f in a_traiter.desktop rapport.desktop scanner.desktop deverrouiller.desktop \
+             sauvegarder.desktop QR_envoi_ticket.png; do
+        rm -f "$ANCIEN/Desktop/$f"
+    done
+    ( crontab -u "$ADMIN" -l 2> /dev/null | grep -v sauvegarde.sh ) | crontab -u "$ADMIN" - || true
+fi
+
+echo
+echo "=============================================================="
+echo " Terminé ! Redémarre le Pi :  sudo reboot"
+echo " Puis connecte-toi avec le compte « $COMPTE »."
+echo " 1. Double-clic sur « Deverrouiller le coffre »"
+echo " 2. Sur le téléphone (même Wi-Fi) : http://compta.local"
+echo "=============================================================="

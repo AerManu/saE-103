@@ -1,7 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Tickets à traiter
-Comment=Ouvrir le dossier où déposer les tickets
-Exec=xdg-open /home/pi/sae103/tickets/a_traiter
-Icon=folder
-Terminal=false

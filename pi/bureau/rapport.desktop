@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Rapport PDF
+Exec=python3 __PROJET__/src/rapport.py
+Path=__PROJET__/src
+Icon=x-office-document
+Terminal=false

@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Tickets a traiter
+Exec=xdg-open __PROJET__/tickets/a_traiter
+Icon=folder
+Terminal=false

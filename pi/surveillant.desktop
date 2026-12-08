@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Surveillant tickets
+Exec=python3 __PROJET__/src/surveillant.py
+Path=__PROJET__/src
+Terminal=false

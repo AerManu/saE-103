@@ -1,13 +1,43 @@
+import os
 import re
 import subprocess
 import sys
+import tempfile
 from decimal import Decimal
 
+from PIL import Image, ImageOps
+
+
+def nettoyer_image(chemin_image):
+    """Prépare la photo pour l'OCR et renvoie le chemin d'une copie nettoyée.
+
+    - exif_transpose : remet droite une photo de téléphone prise en mode portrait
+    - convert("L")   : passe en niveaux de gris (la couleur ne sert à rien pour lire)
+    - autocontrast   : le plus sombre devient noir, le plus clair devient blanc
+
+    Pas de seuil noir/blanc fixe : testé sur ticket1.png, il dégrade le résultat
+    (128,00 lu "128,08"). Tesseract fait déjà sa propre binarisation, adaptée à l'image.
+    """
+    image = Image.open(chemin_image)
+    image = ImageOps.exif_transpose(image)
+    image = image.convert("L")
+    image = ImageOps.autocontrast(image)
+
+    fd, chemin_propre = tempfile.mkstemp(suffix=".png")
+    os.close(fd)
+    image.save(chemin_propre)
+    return chemin_propre
+
+
 def lire_ticket(chemin_image):
-    resultat = subprocess.run(
-        ["tesseract", chemin_image, "stdout", "-l", "fra"],
-        capture_output=True, text=True
-    )
+    chemin_propre = nettoyer_image(chemin_image)
+    try:
+        resultat = subprocess.run(
+            ["tesseract", chemin_propre, "stdout", "-l", "fra"],
+            capture_output=True, text=True
+        )
+    finally:
+        os.remove(chemin_propre)   # on ne laisse pas traîner la copie temporaire
     return resultat.stdout
 
 def trouver_date(texte):

@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Deverrouiller le coffre
+Exec=__PROJET__/pi/deverrouiller.sh
+Icon=dialog-password
+Terminal=true

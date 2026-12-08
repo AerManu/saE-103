@@ -119,6 +119,31 @@ if grep -q "^terminal=" "$LIBFM"; then
 else
     sed -i "/^\[config\]/a terminal=lxterminal -e %s" "$LIBFM"
 fi
+# Clavier : même disposition que le compte admin (elle est enregistrée par utilisateur)
+if [ -n "$ADMIN" ] && [ "$ADMIN" != "root" ]; then
+    # Bureau labwc (Raspberry Pi OS récent) : lignes XKB_DEFAULT_... dans ~/.config/labwc/environment
+    ENV_ADMIN="/home/$ADMIN/.config/labwc/environment"
+    ENV_COMPTA="$MAISON/.config/labwc/environment"
+    if [ -f "$ENV_ADMIN" ] && grep -q "^XKB_" "$ENV_ADMIN"; then
+        mkdir -p "$MAISON/.config/labwc"
+        touch "$ENV_COMPTA"
+        sed -i "/^XKB_/d" "$ENV_COMPTA"
+        grep "^XKB_" "$ENV_ADMIN" >> "$ENV_COMPTA"
+        echo "Clavier (labwc) copié depuis $ADMIN : $(grep '^XKB_DEFAULT_LAYOUT' "$ENV_ADMIN")"
+    fi
+    # Bureau wayfire (version un peu plus ancienne) : xkb_... dans la section [input] de ~/.config/wayfire.ini
+    INI_ADMIN="/home/$ADMIN/.config/wayfire.ini"
+    INI_COMPTA="$MAISON/.config/wayfire.ini"
+    if [ -f "$INI_ADMIN" ] && grep -q "^xkb_" "$INI_ADMIN"; then
+        [ -f "$INI_COMPTA" ] || printf "[input]\n" > "$INI_COMPTA"
+        grep -q "^\[input\]" "$INI_COMPTA" || printf "\n[input]\n" >> "$INI_COMPTA"
+        sed -i "/^xkb_/d" "$INI_COMPTA"
+        grep "^xkb_" "$INI_ADMIN" | while read -r ligne; do
+            sed -i "/^\[input\]/a $ligne" "$INI_COMPTA"
+        done
+        echo "Clavier (wayfire) copié depuis $ADMIN : $(grep '^xkb_layout' "$INI_ADMIN")"
+    fi
+fi
 sed "s|__PROJET__|$CIBLE|g" "$CIBLE/pi/surveillant.desktop" > "$MAISON/.config/autostart/surveillant.desktop"
 for f in "$CIBLE"/pi/bureau/*.desktop "$CIBLE"/pi/securite_bureau/*.desktop; do
     cible="$MAISON/Desktop/$(basename "$f")"
@@ -133,16 +158,27 @@ etape "7. Sauvegarde automatique du coffre toutes les heures (cron du comptable)
   echo "0 * * * * $CIBLE/pi/sauvegarde.sh >> $MAISON/sauvegarde.log 2>&1" ) | crontab -u "$COMPTE" -
 
 etape "8. Pare-feu (ufw) : tout est bloqué sauf le site d'envoi"
-ufw --force reset > /dev/null
-ufw default deny incoming
-ufw default allow outgoing
-ufw allow 80/tcp comment "site d'envoi des tickets"
-ufw allow 5353/udp comment "mDNS : pour que compta.local fonctionne"
-if systemctl is-enabled ssh > /dev/null 2>&1; then
-    ufw limit 22/tcp comment "SSH admin (limite les essais de mot de passe)"
+configurer_parefeu() {
+    # Chaque commande est suivie de "|| return 1" : à la première erreur on sort de la fonction.
+    # Commentaires ufw SANS apostrophe ni accent : ufw les refuse (c'était la cause du plantage).
+    ufw --force reset > /dev/null                                            || return 1
+    ufw default deny incoming                                                || return 1
+    ufw default allow outgoing                                               || return 1
+    ufw allow 80/tcp comment "site envoi tickets"                      || return 1
+    ufw allow 5353/udp comment "mDNS pour compta.local"     || return 1
+    if systemctl is-enabled ssh > /dev/null 2>&1; then
+        ufw limit 22/tcp comment "SSH admin" || return 1
+    fi
+    ufw --force enable                                                       || return 1
+    ufw status verbose
+}
+PAREFEU_OK=1
+if ! configurer_parefeu; then
+    # Pas bloquant : on continue l'installation, mais on prévient bien
+    PAREFEU_OK=0
+    echo "!!! Le pare-feu n'a pas pu être activé (voir le message juste au-dessus)."
+    echo "!!! Souvent : noyau mis à jour sans redémarrage. Fais « sudo reboot » puis relance l'install."
 fi
-ufw --force enable
-ufw status verbose
 
 etape "9. Mises à jour de sécurité automatiques, la nuit"
 cat > /etc/apt/apt.conf.d/20auto-upgrades <<'EOF'
@@ -184,6 +220,9 @@ fi
 
 echo
 echo "=============================================================="
+if [ "$PAREFEU_OK" -eq 0 ]; then
+    echo " ATTENTION : pare-feu NON activé. Après le reboot, relance l'install."
+fi
 echo " Terminé ! Redémarre le Pi :  sudo reboot"
 echo " Puis connecte-toi avec le compte « $COMPTE »."
 echo " 1. Double-clic sur « Deverrouiller le coffre »"

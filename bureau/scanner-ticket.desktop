@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Scanner un ticket
+Comment=Choisir une photo de ticket et la vérifier
+Exec=python3 /home/pi/sae103/src/scanner.py
+Path=/home/pi/sae103/src
+Icon=camera-photo
+Terminal=false

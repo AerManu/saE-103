@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Rapport PDF
+Comment=Générer et ouvrir le rapport des dépenses
+Exec=python3 /home/pi/sae103/src/rapport.py
+Path=/home/pi/sae103/src
+Icon=x-office-document
+Terminal=false

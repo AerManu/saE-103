@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Envoyer un ticket</title>
+<style>
+  body { font-family: sans-serif; text-align: center; padding: 30px; }
+  label { display: block; background: #2b7; color: white; padding: 25px;
+          border-radius: 12px; font-size: 22px; margin: 20px 0; }
+  input { display: none; }
+  #etat { font-size: 18px; margin-top: 20px; }
+</style>
+</head>
+<body>
+  <h1>Poste comptable</h1>
+  <label for="photo">Prendre le ticket en photo</label>
+  <input id="photo" type="file" accept="image/*" capture="environment">
+  <p id="etat"></p>
+<script>
+  // Quand une photo est choisie, on l'envoie au Pi (requete POST),
+  // avec le nom du fichier dans l'adresse : /envoi?nom=photo.jpg
+  document.getElementById("photo").onchange = async function () {
+    const fichier = this.files[0];
+    if (!fichier) return;
+    const etat = document.getElementById("etat");
+    etat.textContent = "Envoi en cours...";
+    const rep = await fetch("/envoi?nom=" + encodeURIComponent(fichier.name), {
+      method: "POST",
+      body: fichier
+    });
+    etat.textContent = rep.ok ? "Ticket envoye !" : "Erreur d'envoi";
+    this.value = "";
+  };
+</script>
+</body>
+</html>

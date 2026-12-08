@@ -4,31 +4,11 @@
     <option name="autoReloadType" value="ALL" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="4aa0352d-1414-416b-acb5-cc78a0b951cc" name="Changes" comment="avec serveur">
-      <change afterPath="$PROJECT_DIR$/.gitattributes" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/pi/bureau/a_traiter.desktop" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/pi/bureau/rapport.desktop" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/pi/bureau/scanner.desktop" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/pi/compta-serveur.service" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/pi/deverrouiller.sh" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/pi/install.sh" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/pi/sauvegarde.sh" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/pi/securite_bureau/deverrouiller.desktop" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/pi/securite_bureau/sauvegarder.desktop" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/pi/surveillant.desktop" afterDir="false" />
+    <list default="true" id="4aa0352d-1414-416b-acb5-cc78a0b951cc" name="Changes" comment="fini">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/bureau/rapport-pdf.desktop" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/bureau/scanner-ticket.desktop" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/bureau/tickets-a-traiter.desktop" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/exports/depenses.csv" beforeDir="false" afterPath="$PROJECT_DIR$/exports/depenses.csv" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/exports/rapport.pdf" beforeDir="false" afterPath="$PROJECT_DIR$/exports/rapport.pdf" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/extraction.py" beforeDir="false" afterPath="$PROJECT_DIR$/src/extraction.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/fenetre.py" beforeDir="false" afterPath="$PROJECT_DIR$/src/fenetre.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/rapport.py" beforeDir="false" afterPath="$PROJECT_DIR$/src/rapport.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/scanner.py" beforeDir="false" afterPath="$PROJECT_DIR$/src/scanner.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/serveur.py" beforeDir="false" afterPath="$PROJECT_DIR$/src/serveur.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/surveillant.py" beforeDir="false" afterPath="$PROJECT_DIR$/src/surveillant.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/tickets/traites/ticket1.png" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/pi/deverrouiller.sh" beforeDir="false" afterPath="$PROJECT_DIR$/pi/deverrouiller.sh" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/pi/install.sh" beforeDir="false" afterPath="$PROJECT_DIR$/pi/install.sh" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/pi/securite_bureau/deverrouiller.desktop" beforeDir="false" afterPath="$PROJECT_DIR$/pi/securite_bureau/deverrouiller.desktop" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -45,63 +25,75 @@
   <component name="Git.Settings">
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
   </component>
+  <component name="GitHubPullRequestSearchHistory"><![CDATA[{
+  "lastFilter": {
+    "state": "OPEN",
+    "assignee": "AerManu"
+  }
+}]]></component>
+  <component name="GithubPullRequestsUISettings"><![CDATA[{
+  "selectedUrlAndAccountId": {
+    "url": "https://github.com/AerManu/saE-103.git",
+    "accountId": "18a08efc-8ec1-40b4-8a66-4bc2e07e7a16"
+  }
+}]]></component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.008009688879923" />
-      <entry key="MS500" value="1.5354589189117136" />
-      <entry key="S2" value="2.587363545467136" />
-      <entry key="S5" value="3.235705461201666" />
-      <entry key="S10" value="3.5695118121728906" />
-      <entry key="S30" value="3.843743391780782" />
-      <entry key="S60" value="3.920129857000465" />
-      <entry key="M2" value="3.9596603088185613" />
-      <entry key="M5" value="4.190359328045556" />
-      <entry key="M10" value="8.662754724486412" />
-      <entry key="M15" value="18.34031469509291" />
-      <entry key="M30" value="50.79561208980371" />
-      <entry key="H1" value="90.77189604081155" />
-      <entry key="H2" value="123.0003275933477" />
-      <entry key="H4" value="143.61347269078553" />
-      <entry key="D1" value="163.64435414121866" />
-      <entry key="W1" value="167.37021694400715" />
+      <entry key="MS100" value="1.0" />
+      <entry key="MS500" value="1.0" />
+      <entry key="S2" value="1.000255554497451" />
+      <entry key="S5" value="1.1194302729995445" />
+      <entry key="S10" value="2.2437103459389727" />
+      <entry key="S30" value="10.342956589454625" />
+      <entry key="S60" value="20.04383506334809" />
+      <entry key="M2" value="30.556432562187876" />
+      <entry key="M5" value="41.28458260495995" />
+      <entry key="M10" value="46.34444794542464" />
+      <entry key="M15" value="49.38753522989804" />
+      <entry key="M30" value="63.95865382557765" />
+      <entry key="H1" value="98.65003389458899" />
+      <entry key="H2" value="140.63523880710784" />
+      <entry key="H4" value="174.00948122059188" />
+      <entry key="D1" value="211.27114516244853" />
+      <entry key="W1" value="218.72409979173347" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
       <entry key="MS500" value="0.0" />
       <entry key="S2" value="0.0" />
-      <entry key="S5" value="1.1647106550134124E-136" />
-      <entry key="S10" value="1.7037544298266984E-68" />
-      <entry key="S30" value="5.996072334801928E-23" />
-      <entry key="S60" value="1.5676949168600377E-11" />
-      <entry key="M2" value="8.840719508918762E-6" />
-      <entry key="M5" value="0.02998391110793275" />
-      <entry key="M10" value="0.5388856609541288" />
-      <entry key="M15" value="1.5195577017210558" />
-      <entry key="M30" value="4.574309304531062" />
-      <entry key="H1" value="8.186020849098051" />
-      <entry key="H2" value="11.047100716835104" />
-      <entry key="H4" value="12.862669750028427" />
-      <entry key="D1" value="14.618982300776375" />
-      <entry key="W1" value="14.94492672786453" />
+      <entry key="S5" value="0.0" />
+      <entry key="S10" value="4.351024051262466E-169" />
+      <entry key="S30" value="1.7657465188454023E-56" />
+      <entry key="S60" value="2.6902478800038847E-28" />
+      <entry key="M2" value="3.662292146603582E-14" />
+      <entry key="M5" value="1.3298248101820501E-5" />
+      <entry key="M10" value="0.01134879372842576" />
+      <entry key="M15" value="0.11588287089128323" />
+      <entry key="M30" value="1.2632129004120862" />
+      <entry key="H1" value="4.301781612438863" />
+      <entry key="H2" value="8.008221369357752" />
+      <entry key="H4" value="10.95153504776753" />
+      <entry key="D1" value="14.232279148912562" />
+      <entry key="W1" value="14.88780079500473" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.9407158147232653" />
-      <entry key="MS500" value="1.5170400820565617" />
-      <entry key="S2" value="2.5802078613152246" />
-      <entry key="S5" value="3.2321393712415394" />
-      <entry key="S10" value="3.5675406820598323" />
-      <entry key="S30" value="3.8430340706123856" />
-      <entry key="S60" value="3.919767865062815" />
-      <entry key="M2" value="3.9594860020028673" />
-      <entry key="M5" value="4.219768142810081" />
-      <entry key="M10" value="9.196137254659273" />
-      <entry key="M15" value="19.849019690315135" />
-      <entry key="M30" value="55.35313663181409" />
-      <entry key="H1" value="98.94289007803957" />
-      <entry key="H2" value="134.0373274768486" />
-      <entry key="H4" value="156.47027966662117" />
-      <entry key="D1" value="178.26222931755328" />
-      <entry key="W1" value="182.3149820791911" />
+      <entry key="MS100" value="1.9662200074984004E-8" />
+      <entry key="MS500" value="0.028755864082027363" />
+      <entry key="S2" value="0.41204955081111816" />
+      <entry key="S5" value="0.8203929684283691" />
+      <entry key="S10" value="2.079433645165978" />
+      <entry key="S30" value="10.273624788543076" />
+      <entry key="S60" value="19.998239770190345" />
+      <entry key="M2" value="30.52769127106727" />
+      <entry key="M5" value="41.270856852832964" />
+      <entry key="M10" value="46.34833818533799" />
+      <entry key="M15" value="49.49758118986881" />
+      <entry key="M30" value="65.21466738758762" />
+      <entry key="H1" value="102.94262142635513" />
+      <entry key="H2" value="148.63548529816302" />
+      <entry key="H4" value="184.9556972909745" />
+      <entry key="D1" value="225.5022917865289" />
+      <entry key="W1" value="233.61173179605308" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -306,7 +298,7 @@
       <option name="presentableId" value="Default" />
       <updated>1796671723597</updated>
       <workItem from="1796671724731" duration="3547000" />
-      <workItem from="1796723073685" duration="6077000" />
+      <workItem from="1796723073685" duration="8593000" />
     </task>
     <task id="LOCAL-00001" summary="avec serveur">
       <option name="closed" value="true" />
@@ -316,7 +308,15 @@
       <option name="project" value="LOCAL" />
       <updated>1796726436336</updated>
     </task>
-    <option name="localTasksCounter" value="2" />
+    <task id="LOCAL-00002" summary="fini">
+      <option name="closed" value="true" />
+      <created>1796729307727</created>
+      <option name="number" value="00002" />
+      <option name="presentableId" value="LOCAL-00002" />
+      <option name="project" value="LOCAL" />
+      <updated>1796729307728</updated>
+    </task>
+    <option name="localTasksCounter" value="3" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -324,7 +324,8 @@
   </component>
   <component name="VcsManagerConfiguration">
     <MESSAGE value="avec serveur" />
-    <option name="LAST_COMMIT_MESSAGE" value="avec serveur" />
+    <MESSAGE value="fini" />
+    <option name="LAST_COMMIT_MESSAGE" value="fini" />
   </component>
   <component name="com.intellij.coverage.CoverageDataManagerImpl">
     <SUITE FILE_PATH="coverage/sae103$surveillant.coverage" NAME="surveillant Coverage Results" MODIFIED="1796727733048" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/src" />

@@ -23,13 +23,20 @@ COFFRE="$MAISON/.coffre_compta"              # coffre CHIFFRÉ (illisible sur le
 DONNEES="$CIBLE/donnees"                     # coffre DÉCHIFFRÉ (quand il est déverrouillé)
 ADMIN="${SUDO_USER:-}"                       # l'admin qui lance l'install (ex. pi)
 
-etape() { echo; echo "== $1 =="; }
+ETAPE="début"
+etape() { ETAPE="$1"; echo; echo "== $1 =="; }
+# Si une commande échoue, on dit clairement où (au lieu de s'arrêter en silence)
+trap 'echo; echo "!!! ERREUR pendant l étape « $ETAPE » (ligne $LINENO). Installation interrompue."' ERR
+
+# Le coffre est-il ouvert ? (findmnt lit la liste des montages sans toucher au dossier :
+# root n'a pas le droit d'entrer dans le coffre ouvert par le comptable)
+coffre_monte() { findmnt -rn "$DONNEES" > /dev/null 2>&1; }
 
 etape "1. Paquets"
 apt-get update
 apt-get install -y tesseract-ocr tesseract-ocr-fra python3-pil python3-tk \
     python3-sklearn python3-reportlab gocryptfs rsync gnucash qrencode \
-    libnotify-bin xdg-utils ufw unattended-upgrades
+    libnotify-bin xdg-utils ufw unattended-upgrades zenity lxterminal
 
 etape "2. Compte « $COMPTE » sans droits admin"
 if ! id "$COMPTE" > /dev/null 2>&1; then
@@ -48,15 +55,17 @@ rsync -a --delete \
     --exclude ".git" --exclude ".idea" --exclude ".venv" --exclude "__pycache__" \
     --exclude "tessdata" --exclude "tickets" --exclude "exports" --exclude "donnees" \
     "$SOURCE/" "$CIBLE/"
-chown -R root:root "$CIBLE"
-chmod -R u=rwX,go=rX "$CIBLE"
+# Droits : tout à root, en lecture pour les autres... sauf donnees/ (le coffre), qu'on saute
+find "$CIBLE" -path "$DONNEES" -prune -o ! -type l -exec chown root:root {} + -exec chmod u=rwX,go=rX {} +
 chmod 755 "$CIBLE"/pi/*.sh
 python3 -m compileall -q "$CIBLE/src" || true   # précompile (le comptable ne peut pas écrire dans src)
 
 etape "4. Coffre chiffré (gocryptfs) pour tickets/ et exports/"
-mkdir -p "$DONNEES"
-chown "$COMPTE:$COMPTE" "$DONNEES"
-chmod 700 "$DONNEES"
+if ! coffre_monte; then
+    mkdir -p "$DONNEES"
+    chown "$COMPTE:$COMPTE" "$DONNEES"
+    chmod 700 "$DONNEES"
+fi
 if [ -f "$COFFRE/gocryptfs.conf" ]; then
     echo "Le coffre existe déjà, on n'y touche pas."
 elif [ -n "$ADMIN" ] && [ -f "/home/$ADMIN/.coffre_compta/gocryptfs.conf" ]; then
@@ -103,6 +112,12 @@ elif grep -q "^quick_exec=" "$LIBFM"; then
     sed -i "s/^quick_exec=.*/quick_exec=1/" "$LIBFM"
 else
     sed -i "/^\[config\]/a quick_exec=1" "$LIBFM"
+fi
+# Si une icône a besoin d'un terminal, utiliser celui du Pi (xterm n'est pas installé)
+if grep -q "^terminal=" "$LIBFM"; then
+    sed -i "s|^terminal=.*|terminal=lxterminal -e %s|" "$LIBFM"
+else
+    sed -i "/^\[config\]/a terminal=lxterminal -e %s" "$LIBFM"
 fi
 sed "s|__PROJET__|$CIBLE|g" "$CIBLE/pi/surveillant.desktop" > "$MAISON/.config/autostart/surveillant.desktop"
 for f in "$CIBLE"/pi/bureau/*.desktop "$CIBLE"/pi/securite_bureau/*.desktop; do

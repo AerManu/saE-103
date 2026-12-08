@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=QR code adresse envoi
+Exec=__PROJET__/pi/qr_code.sh
+Terminal=false

@@ -145,12 +145,13 @@ if [ -n "$ADMIN" ] && [ "$ADMIN" != "root" ]; then
     fi
 fi
 sed "s|__PROJET__|$CIBLE|g" "$CIBLE/pi/surveillant.desktop" > "$MAISON/.config/autostart/surveillant.desktop"
+# QR code vers l'IP du Pi, refait à chaque ouverture de session (et si l'IP change)
+sed "s|__PROJET__|$CIBLE|g" "$CIBLE/pi/qr_code.desktop" > "$MAISON/.config/autostart/qr_code.desktop"
 for f in "$CIBLE"/pi/bureau/*.desktop "$CIBLE"/pi/securite_bureau/*.desktop; do
     cible="$MAISON/Desktop/$(basename "$f")"
     sed "s|__PROJET__|$CIBLE|g" "$f" > "$cible"
     chmod 755 "$cible"
 done
-qrencode -s 10 -o "$MAISON/Desktop/QR_envoi_ticket.png" "http://compta.local"
 chown -R "$COMPTE:$COMPTE" "$MAISON/.config" "$MAISON/Desktop"
 
 etape "7. Sauvegarde automatique du coffre toutes les heures (cron du comptable)"
@@ -226,5 +227,6 @@ fi
 echo " Terminé ! Redémarre le Pi :  sudo reboot"
 echo " Puis connecte-toi avec le compte « $COMPTE »."
 echo " 1. Double-clic sur « Deverrouiller le coffre »"
-echo " 2. Sur le téléphone (même Wi-Fi) : http://compta.local"
+echo " 2. Sur le téléphone (même Wi-Fi) : scanner le QR code du bureau"
+echo "    (ou taper l'adresse écrite dans Adresse_envoi.txt)"
 echo "=============================================================="

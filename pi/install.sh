@@ -28,9 +28,9 @@ etape() { ETAPE="$1"; echo; echo "== $1 =="; }
 # Si une commande échoue, on dit clairement où (au lieu de s'arrêter en silence)
 trap 'echo; echo "!!! ERREUR pendant l étape « $ETAPE » (ligne $LINENO). Installation interrompue."' ERR
 
-# Le coffre est-il ouvert ? (findmnt lit la liste des montages sans toucher au dossier :
+# Le coffre est-il ouvert ? (on lit la liste des montages du système sans toucher au dossier :
 # root n'a pas le droit d'entrer dans le coffre ouvert par le comptable)
-coffre_monte() { findmnt -rn "$DONNEES" > /dev/null 2>&1; }
+coffre_monte() { awk -v p="$DONNEES" '$2 == p { trouve = 1 } END { exit !trouve }' /proc/self/mounts; }
 
 etape "1. Paquets"
 apt-get update
@@ -50,13 +50,28 @@ fi
 deluser "$COMPTE" sudo > /dev/null 2>&1 || true
 
 etape "3. Code installé dans $CIBLE (propriété de root : le comptable ne peut pas le modifier)"
+# Coffre ouvert par le comptable = même root ne peut pas y entrer, et la copie planterait.
+# On le referme le temps de l'install (il suffira de cliquer à nouveau sur « Deverrouiller »).
+if coffre_monte; then
+    echo "Le coffre est ouvert : on le referme pendant l'installation."
+    umount "$DONNEES" 2> /dev/null || umount -l "$DONNEES"
+fi
 mkdir -p "$CIBLE"
 rsync -a --delete \
     --exclude ".git" --exclude ".idea" --exclude ".venv" --exclude "__pycache__" \
     --exclude "tessdata" --exclude "tickets" --exclude "exports" --exclude "donnees" \
     "$SOURCE/" "$CIBLE/"
-# Droits : tout à root, en lecture pour les autres... sauf donnees/ (le coffre), qu'on saute
-find "$CIBLE" -path "$DONNEES" -prune -o ! -type l -exec chown root:root {} + -exec chmod u=rwX,go=rX {} +
+# Droits : tout à root, en lecture pour les autres... sauf donnees/ (le coffre)
+# et les liens tickets/ exports/ (ils pointent dans le coffre) : on ne les touche pas.
+chown root:root "$CIBLE"
+chmod 755 "$CIBLE"
+for element in "$CIBLE"/* "$CIBLE"/.[!.]*; do
+    [ -e "$element" ] || [ -L "$element" ] || continue   # motif sans correspondance
+    [ "$element" = "$DONNEES" ] && continue
+    [ -L "$element" ] && continue
+    chown -R root:root "$element"
+    chmod -R u=rwX,go=rX "$element"
+done
 chmod 755 "$CIBLE"/pi/*.sh
 python3 -m compileall -q "$CIBLE/src" || true   # précompile (le comptable ne peut pas écrire dans src)
 
@@ -225,6 +240,7 @@ if [ "$PAREFEU_OK" -eq 0 ]; then
     echo " ATTENTION : pare-feu NON activé. Après le reboot, relance l'install."
 fi
 echo " Terminé ! Redémarre le Pi :  sudo reboot"
+echo " (le coffre est fermé : il faudra recliquer sur « Deverrouiller le coffre »)"
 echo " Puis connecte-toi avec le compte « $COMPTE »."
 echo " 1. Double-clic sur « Deverrouiller le coffre »"
 echo " 2. Sur le téléphone (même Wi-Fi) : scanner le QR code du bureau"

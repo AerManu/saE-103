@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Mes tickets
+Comment=Voir toutes les dépenses enregistrées
+Exec=python3 __PROJET__/src/liste.py
+Path=__PROJET__/src
+Icon=x-office-spreadsheet
+Terminal=false

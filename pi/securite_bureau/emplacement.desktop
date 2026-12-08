@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Emplacement du coffre
+Comment=Garder le coffre chiffré sur le Pi ou le mettre sur une clé USB
+Exec=python3 __PROJET__/src/stockage.py
+Path=__PROJET__/src
+Icon=drive-removable-media
+Terminal=false

@@ -81,7 +81,11 @@ if ! coffre_monte; then
     chown "$COMPTE:$COMPTE" "$DONNEES"
     chmod 700 "$DONNEES"
 fi
-if [ -f "$COFFRE/gocryptfs.conf" ]; then
+EMPLACEMENT="$MAISON/.config/poste-comptable/emplacement_coffre"
+if [ -f "$EMPLACEMENT" ]; then
+    # Le comptable a choisi où est son coffre (ex. sur une clé USB) : surtout ne rien recréer
+    echo "Coffre déjà configuré par le comptable : $(cat "$EMPLACEMENT"). On n'y touche pas."
+elif [ -f "$COFFRE/gocryptfs.conf" ]; then
     echo "Le coffre existe déjà, on n'y touche pas."
 elif [ -n "$ADMIN" ] && [ -f "/home/$ADMIN/.coffre_compta/gocryptfs.conf" ]; then
     # Ancienne installation : le coffre était chez l'admin. On le déplace tel quel

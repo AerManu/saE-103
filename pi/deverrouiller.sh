@@ -2,12 +2,19 @@
 # Déverrouille le coffre. Lancé par l'icône du bureau, SANS terminal :
 # le mot de passe est demandé dans une petite fenêtre (zenity).
 PROJET="$(cd "$(dirname "$0")/.." && pwd)"
-COFFRE="$HOME/.coffre_compta"
 DONNEES="$PROJET/donnees"
+# Où est le coffre chiffré ? (choisi avec « Emplacement du coffre », sinon sur le Pi)
+COFFRE="$(cat "$HOME/.config/poste-comptable/emplacement_coffre" 2> /dev/null)"
+COFFRE="${COFFRE:-$HOME/.coffre_compta}"
 
 if mountpoint -q "$DONNEES"; then
     notify-send "Poste comptable" "Le coffre est déjà déverrouillé."
     exit 0
+fi
+
+if [ ! -f "$COFFRE/gocryptfs.conf" ]; then
+    zenity --error --title="Coffre" --text="Coffre introuvable :\n$COFFRE\n\nS'il est sur une clé USB, branche-la puis réessaie."
+    exit 1
 fi
 
 # -extpass : gocryptfs lance ce programme pour obtenir le mot de passe

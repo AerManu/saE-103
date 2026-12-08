@@ -8,7 +8,10 @@ from chemins import DOSSIER_SRC, DOSSIER_A_TRAITER, coffre_ouvert
 from journal import journaliser
 
 PAGE_ENVOI = os.path.join(DOSSIER_SRC, "page_envoi.html")
-TAILLE_MAX = 20 * 1024 * 1024   # 20 Mo : largement assez pour une photo de téléphone
+# La page réduit déjà la photo (~1 Mo) ; 60 Mo = filet de sécurité pour un vieux navigateur
+# qui enverrait la photo d'origine (un iPhone 48 Mpx peut dépasser 20 Mo)
+TAILLE_MAX = 60 * 1024 * 1024
+TAILLE_MORCEAU = 64 * 1024      # on lit et on écrit 64 Ko à la fois
 
 # Port donné en argument (le service systemd lance "serveur.py 80"), 8000 par défaut pour les tests
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
@@ -54,14 +57,22 @@ class ServeurTickets(BaseHTTPRequestHandler):
         nom = os.path.basename(nom) or "photo.jpg"
         nom = time.strftime("%Y%m%d_%H%M%S") + "_" + nom
 
-        donnees = self.rfile.read(taille)
-
         # On écrit d'abord dans un fichier .part (ignoré par le surveillant),
         # puis on le renomme : le surveillant ne voit jamais une image à moitié écrite.
         destination = os.path.join(DOSSIER_A_TRAITER, nom)
         temporaire = destination + ".part"
+        # Lecture par morceaux : même une grosse photo n'occupe que 64 Ko de mémoire à la fois
+        reste = taille
         with open(temporaire, "wb") as f:
-            f.write(donnees)
+            while reste > 0:
+                morceau = self.rfile.read(min(TAILLE_MORCEAU, reste))
+                if not morceau:          # le téléphone a coupé la connexion en plein envoi
+                    break
+                f.write(morceau)
+                reste -= len(morceau)
+        if reste > 0:
+            os.remove(temporaire)
+            return self.repondre(400, "Envoi interrompu, réessaie")
         os.replace(temporaire, destination)
 
         journaliser("RECU", nom, f"{taille} octets")

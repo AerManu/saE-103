@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Verrouiller le coffre
+Comment=Rendre les tickets illisibles (obligatoire avant de débrancher la clé USB)
+Exec=__PROJET__/pi/verrouiller.sh
+Icon=system-lock-screen
+Terminal=false

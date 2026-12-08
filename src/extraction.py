@@ -7,6 +7,8 @@ from decimal import Decimal
 
 from PIL import Image, ImageOps
 
+COTE_MAX = 2500   # pixels : largement assez pour lire un ticket
+
 
 def nettoyer_image(chemin_image):
     """Prépare la photo pour l'OCR et renvoie le chemin d'une copie nettoyée.
@@ -20,6 +22,8 @@ def nettoyer_image(chemin_image):
     """
     image = Image.open(chemin_image)
     image = ImageOps.exif_transpose(image)
+    # Photo trop grande (ex. 48 Mpx) : on la réduit, sinon Tesseract est très lent sur le Pi
+    image.thumbnail((COTE_MAX, COTE_MAX))
     image = image.convert("L")
     image = ImageOps.autocontrast(image)
 

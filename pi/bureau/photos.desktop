@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Photos des tickets
+Comment=Ouvrir le dossier des photos de tickets déjà traités
+Exec=xdg-open __PROJET__/tickets/traites
+Icon=folder-pictures
+Terminal=false

@@ -6,6 +6,14 @@
   <component name="ChangeListManager">
     <list default="true" id="4aa0352d-1414-416b-acb5-cc78a0b951cc" name="Changes" comment="fini">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/pi/deverrouiller.sh" beforeDir="false" afterPath="$PROJECT_DIR$/pi/deverrouiller.sh" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/pi/install.sh" beforeDir="false" afterPath="$PROJECT_DIR$/pi/install.sh" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/pi/sauvegarde.sh" beforeDir="false" afterPath="$PROJECT_DIR$/pi/sauvegarde.sh" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/chemins.py" beforeDir="false" afterPath="$PROJECT_DIR$/src/chemins.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/extraction.py" beforeDir="false" afterPath="$PROJECT_DIR$/src/extraction.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/page_envoi.html" beforeDir="false" afterPath="$PROJECT_DIR$/src/page_envoi.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/rapport.py" beforeDir="false" afterPath="$PROJECT_DIR$/src/rapport.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/serveur.py" beforeDir="false" afterPath="$PROJECT_DIR$/src/serveur.py" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -295,7 +303,7 @@
       <option name="presentableId" value="Default" />
       <updated>1796671723597</updated>
       <workItem from="1796671724731" duration="3547000" />
-      <workItem from="1796723073685" duration="11466000" />
+      <workItem from="1796723073685" duration="13306000" />
     </task>
     <task id="LOCAL-00001" summary="avec serveur">
       <option name="closed" value="true" />
@@ -329,7 +337,23 @@
       <option name="project" value="LOCAL" />
       <updated>1796737091379</updated>
     </task>
-    <option name="localTasksCounter" value="5" />
+    <task id="LOCAL-00005" summary="fini">
+      <option name="closed" value="true" />
+      <created>1796738595700</created>
+      <option name="number" value="00005" />
+      <option name="presentableId" value="LOCAL-00005" />
+      <option name="project" value="LOCAL" />
+      <updated>1796738595700</updated>
+    </task>
+    <task id="LOCAL-00006" summary="fini">
+      <option name="closed" value="true" />
+      <created>1796739079693</created>
+      <option name="number" value="00006" />
+      <option name="presentableId" value="LOCAL-00006" />
+      <option name="project" value="LOCAL" />
+      <updated>1796739079693</updated>
+    </task>
+    <option name="localTasksCounter" value="7" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">

@@ -70,14 +70,15 @@ def recap_tva(depenses):
     return totaux
 
 
-def generer_pdf(depenses, totaux, mois):
+def generer_pdf(depenses, totaux, periode, nom_fichier="rapport.pdf"):
+    """periode = ce qui s'affiche dans le titre ("12/2026", "11/2026 - restaurant"...)."""
     total_ttc, total_tva, total_ht = totaux
-    chemin = os.path.join(DOSSIER_EXPORTS, "rapport.pdf")
+    chemin = os.path.join(DOSSIER_EXPORTS, nom_fichier)
     c = canvas.Canvas(chemin, pagesize=A4)
 
     # Titre
     c.setFont("Helvetica-Bold", 16)
-    c.drawString(50, 800, f"Rapport des dépenses - {mois}")
+    c.drawString(50, 800, f"Rapport des dépenses - {periode}")
 
     # En-tête du tableau
     y = 760

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Exporter vers une clé USB
+Comment=Copier tickets, CSV et rapports en clair sur une clé USB
+Exec=python3 __PROJET__/src/export_cle.py
+Path=__PROJET__/src
+Icon=document-send
+Terminal=false

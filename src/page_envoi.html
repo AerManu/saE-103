@@ -18,18 +18,53 @@
   <input id="photo" type="file" accept="image/*" capture="environment">
   <p id="etat"></p>
 <script>
+  // Les photos de telephone sont enormes (12 a 48 Mpx, parfois 20 Mo et plus).
+  // On les reduit ICI, sur le telephone, avant l'envoi : 2500 px de cote maxi en JPEG,
+  // c'est largement assez pour lire un ticket, et ca pese ~1 Mo au lieu de 20.
+  const COTE_MAX = 2500;
+
+  async function reduire(fichier) {
+    // imageOrientation "from-image" : la photo est remise droite (portrait/paysage)
+    const image = await createImageBitmap(fichier, { imageOrientation: "from-image" });
+    const ratio = Math.min(1, COTE_MAX / Math.max(image.width, image.height));
+    const toile = document.createElement("canvas");
+    toile.width = Math.round(image.width * ratio);
+    toile.height = Math.round(image.height * ratio);
+    toile.getContext("2d").drawImage(image, 0, 0, toile.width, toile.height);
+    return new Promise(ok => toile.toBlob(ok, "image/jpeg", 0.9));
+  }
+
   // Quand une photo est choisie, on l'envoie au Pi (requete POST),
   // avec le nom du fichier dans l'adresse : /envoi?nom=photo.jpg
   document.getElementById("photo").onchange = async function () {
     const fichier = this.files[0];
     if (!fichier) return;
     const etat = document.getElementById("etat");
+    etat.textContent = "Preparation de la photo...";
+
+    let contenu = fichier;
+    let nom = fichier.name;
+    try {
+      const reduite = await reduire(fichier);
+      if (reduite) {
+        contenu = reduite;
+        nom = nom.replace(/\.[^.]*$/, "") + ".jpg";   // c'est maintenant un JPEG (meme si c'etait du HEIC)
+      }
+    } catch (e) {
+      // Navigateur trop ancien : on envoie la photo d'origine
+    }
+
     etat.textContent = "Envoi en cours...";
-    const rep = await fetch("/envoi?nom=" + encodeURIComponent(fichier.name), {
-      method: "POST",
-      body: fichier
-    });
-    etat.textContent = rep.ok ? "Ticket envoye !" : "Erreur d'envoi";
+    try {
+      const rep = await fetch("/envoi?nom=" + encodeURIComponent(nom), {
+        method: "POST",
+        body: contenu
+      });
+      // En cas d'erreur, on affiche le message du serveur (ex. "Coffre verrouillé sur le poste")
+      etat.textContent = rep.ok ? "Ticket envoye !" : "Erreur : " + await rep.text();
+    } catch (e) {
+      etat.textContent = "Erreur : le poste comptable ne repond pas";
+    }
     this.value = "";
   };
 </script>

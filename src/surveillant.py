@@ -1,6 +1,8 @@
 import os
 import sys
+import queue
 import shutil
+import threading
 import subprocess
 import tkinter as tk
 
@@ -33,39 +35,66 @@ def ranger(chemin, dossier):
     shutil.move(chemin, destination)
 
 
-def traiter_fichier(chemin):
-    """Analyse un ticket, ouvre la fenêtre de vérif, puis range l'image dans traites."""
-    nom = os.path.basename(chemin)
+def analyser_en_fond():
+    """Tourne dans un fil (thread) à part : l'OCR est long sur le Pi, mais pendant ce temps
+    les fenêtres de vérification restent utilisables.
+    Prend les images dans a_analyser, met les résultats dans analyses.
+    Tkinter n'est JAMAIS touché ici (Tk ne marche que dans le fil principal)."""
+    while True:
+        chemin = a_analyser.get()
+        try:
+            if image_deja_vue(empreinte(chemin)):
+                analyses.put((chemin, "doublon"))
+            else:
+                analyses.put((chemin, analyser(chemin)))
+        except Exception as erreur:   # image illisible, tesseract planté... la surveillance continue
+            analyses.put((chemin, erreur))
 
-    # Exactement la même image déjà enregistrée : on ne la repropose pas
-    if image_deja_vue(empreinte(chemin)):
-        notifier(f"Doublon ignoré : {nom} a déjà été enregistré")
-        journaliser("DOUBLON", nom)
-        ranger(chemin, DOSSIER_DOUBLONS)
-        return
 
-    notifier(f"Nouveau ticket à vérifier : {nom}")
-    infos = analyser(chemin)
-    ouvrir_fenetre(fen, infos)
-    ranger(chemin, DOSSIER_TRAITES)
+def afficher_resultats():
+    """Fil principal : pour chaque ticket analysé, ouvre tout de suite sa fenêtre de vérif."""
+    while not analyses.empty():
+        chemin, infos = analyses.get()
+        nom = os.path.basename(chemin)
+        if infos == "doublon":
+            # Exactement la même image déjà enregistrée : on ne la repropose pas
+            notifier(f"Doublon ignoré : {nom} a déjà été enregistré")
+            journaliser("DOUBLON", nom)
+            ranger(chemin, DOSSIER_DOUBLONS)
+        elif isinstance(infos, Exception):
+            notifier(f"Impossible de lire {nom} : rangé dans les photos, à saisir à la main")
+            journaliser("ERREUR", nom, str(infos))
+            ranger(chemin, DOSSIER_TRAITES)
+        else:
+            ouvrir_fenetre(fen, infos)
+            ranger(chemin, DOSSIER_TRAITES)
+        en_cours.discard(nom)
 
 
 def surveiller():
-    """Regarde dans a_traiter toutes les 5 s et traite les images trouvées."""
+    """Toutes les 2 s : envoie les nouvelles images à l'analyse et affiche celles qui sont prêtes."""
     # On se reprogramme en premier : même si un ticket plante, la surveillance continue
-    fen.after(5000, surveiller)
+    fen.after(2000, surveiller)
     # Coffre verrouillé : on attend qu'il soit ouvert. Surtout ne PAS créer les dossiers
     # nous-mêmes, sinon on écrirait en clair là où le coffre doit se monter.
     if not coffre_ouvert():
         return
-    for nom in os.listdir(DOSSIER_A_TRAITER):
-        if nom.lower().endswith(EXTENSIONS_IMAGES):
-            traiter_fichier(os.path.join(DOSSIER_A_TRAITER, nom))
+    afficher_resultats()
+    for nom in sorted(os.listdir(DOSSIER_A_TRAITER)):
+        if nom.lower().endswith(EXTENSIONS_IMAGES) and nom not in en_cours:
+            en_cours.add(nom)   # pour ne pas l'envoyer deux fois à l'analyse
+            notifier(f"Nouveau ticket : {nom} (lecture en cours...)")
+            a_analyser.put(os.path.join(DOSSIER_A_TRAITER, nom))
 
 
 if __name__ == "__main__":
     fen = tk.Tk()
     fen.withdraw()  # fenêtre racine invisible : seules les fenêtres de vérif s'affichent
+
+    a_analyser = queue.Queue()   # images à lire (file d'attente : la 1re arrivée est la 1re lue)
+    analyses = queue.Queue()     # résultats prêts à afficher
+    en_cours = set()             # noms déjà envoyés à l'analyse
+    threading.Thread(target=analyser_en_fond, daemon=True).start()
 
     surveiller()  # premier passage, ensuite elle se relance toute seule
     fen.mainloop()

@@ -87,13 +87,18 @@ def entrainer_modele():
     return vec, modele
 
 
+_MODELE = None   # entraîné une seule fois, au premier besoin (pas à chaque ticket)
+
+
 def categoriser(texte):
+    global _MODELE
     mc = par_mot_cles(texte)
     if mc is not None:
         return mc
-    else:
-        vec, modele = entrainer_modele()
-        return modele.predict(vec.transform([texte]))[0]
+    if _MODELE is None:
+        _MODELE = entrainer_modele()
+    vec, modele = _MODELE
+    return modele.predict(vec.transform([texte]))[0]
 
 
 if __name__ == "__main__":

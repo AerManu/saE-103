@@ -10,5 +10,8 @@ def journaliser(action, fichier="", montant=""):
     On ouvre en mode "a" (ajout) : on n'efface jamais les anciennes lignes.
     """
     ligne = f"{time.strftime('%d/%m/%Y %H:%M:%S')} | {action:<10} | {fichier} | {montant}\n"
-    with open(FICHIER_JOURNAL, "a", encoding="utf-8") as f:
-        f.write(ligne)
+    try:
+        with open(FICHIER_JOURNAL, "a", encoding="utf-8") as f:
+            f.write(ligne)
+    except OSError:
+        pass   # coffre verrouillé : pas de journal (on n'écrit jamais en clair hors du coffre)

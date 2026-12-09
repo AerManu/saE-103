@@ -6,6 +6,8 @@ Pour lire les tickets, on branche la clé sur le Pi et on clique sur « Deverrou
 import os
 import sys
 import shutil
+import signal
+import time
 import subprocess
 import tkinter as tk
 from tkinter import filedialog, messagebox
@@ -21,17 +23,104 @@ def est_un_coffre(dossier):
     return os.path.isfile(os.path.join(dossier, "gocryptfs.conf"))
 
 
-def fermer_coffre():
-    """Verrouille le coffre s'il est ouvert. Renvoie True si c'est bon."""
-    if sys.platform == "win32" or not os.path.ismount(DOSSIER_DONNEES):
-        return True
+def demonter():
+    """Essaie de démonter le coffre (fusermount3, sinon fusermount). True si c'est bon."""
     for commande in (["fusermount3", "-u", DOSSIER_DONNEES], ["fusermount", "-u", DOSSIER_DONNEES]):
         try:
-            if subprocess.run(commande).returncode == 0:
+            if subprocess.run(commande, stderr=subprocess.DEVNULL).returncode == 0:
                 return True
         except FileNotFoundError:
             pass
     return False
+
+
+def processus_qui_bloquent():
+    """{pid: commande} des programmes qui utilisent encore le coffre.
+    On regarde dans /proc : le dossier courant (cwd), les fichiers ouverts (fd)
+    et les fichiers chargés en mémoire (maps) de chaque programme."""
+    def dans_le_coffre(chemin):
+        return chemin == DOSSIER_DONNEES or chemin.startswith(DOSSIER_DONNEES + os.sep)
+
+    resultat = {}
+    for pid in os.listdir("/proc"):
+        if not pid.isdigit() or int(pid) == os.getpid():
+            continue
+        base = os.path.join("/proc", pid)
+        chemins = []
+        try:
+            chemins.append(os.readlink(base + "/cwd"))
+        except OSError:
+            pass
+        try:
+            for fd in os.listdir(base + "/fd"):
+                try:
+                    chemins.append(os.readlink(f"{base}/fd/{fd}"))
+                except OSError:
+                    pass
+        except OSError:
+            pass
+        try:
+            with open(base + "/maps", encoding="utf-8", errors="replace") as f:
+                chemins += [ligne.split(maxsplit=5)[-1].strip() for ligne in f if "/" in ligne]
+        except OSError:
+            pass
+        if any(dans_le_coffre(c) for c in chemins):
+            try:
+                with open(base + "/cmdline", "rb") as f:
+                    commande = f.read().replace(b"\0", b" ").decode(errors="replace").strip()
+            except OSError:
+                commande = "?"
+            resultat[int(pid)] = commande or "?"
+    return resultat
+
+
+def fermer_coffre(fenetre=None):
+    """Verrouille le coffre s'il est ouvert. Renvoie True si c'est bon.
+
+    1. on essaie directement ;
+    2. sinon on arrête le surveillant (programme invisible lancé à l'ouverture de session),
+       il sera relancé par « Deverrouiller le coffre » ;
+    3. sinon on montre quels programmes bloquent et on propose de les fermer.
+    """
+    if sys.platform == "win32" or not os.path.ismount(DOSSIER_DONNEES):
+        return True
+    if demonter():
+        return True
+
+    subprocess.run(["pkill", "-u", str(os.getuid()), "-f", "surveillant.py"])
+    time.sleep(1)
+    if demonter():
+        return True
+
+    bloqueurs = processus_qui_bloquent()
+    if bloqueurs and fenetre is not None:
+        liste = "\n".join(f"- {commande[:70]}" for commande in bloqueurs.values())
+        if messagebox.askyesno("Coffre", "Ces programmes utilisent encore le coffre :\n\n"
+                               f"{liste}\n\nLes fermer pour verrouiller ?", parent=fenetre):
+            for pid in bloqueurs:
+                try:
+                    os.kill(pid, signal.SIGTERM)
+                except OSError:
+                    pass
+            time.sleep(1)
+            return demonter()
+    return False
+
+
+def verrouiller_depuis_icone():
+    """Icône « Verrouiller le coffre » (appelée par pi/verrouiller.sh)."""
+    racine = tk.Tk()
+    racine.withdraw()
+    if not os.path.ismount(DOSSIER_DONNEES):
+        subprocess.run(["notify-send", "Poste comptable", "Le coffre est déjà verrouillé."])
+    elif fermer_coffre(racine):
+        os.sync()   # tout est bien écrit (utile si le coffre est sur une clé USB)
+        subprocess.run(["notify-send", "Poste comptable", "Coffre verrouillé. Tu peux débrancher la clé USB."])
+    else:
+        messagebox.showerror("Coffre", "Impossible de verrouiller le coffre : un programme l'utilise encore.\n"
+                             "Ferme les fenêtres (rapport PDF, dossier de photos...) puis réessaie.",
+                             parent=racine)
+    racine.destroy()
 
 
 def retenir_emplacement(dossier):
@@ -62,7 +151,7 @@ def deplacer_coffre(fenetre, destination):
         if messagebox.askyesno("Coffre trouvé",
                                f"Il y a déjà un coffre ici :\n{destination}\n\nUtiliser ce coffre ?\n"
                                "(le coffre actuel n'est ni modifié ni supprimé)", parent=fenetre):
-            if not fermer_coffre():
+            if not fermer_coffre(fenetre):
                 messagebox.showerror("Coffre", "Impossible de verrouiller le coffre : ferme les fenêtres "
                                      "qui utilisent des tickets, puis réessaie.", parent=fenetre)
                 return
@@ -83,7 +172,7 @@ def deplacer_coffre(fenetre, destination):
                                f"Déplacer le coffre\n  de : {actuel}\n  vers : {destination} ?\n\n"
                                "Le coffre va être verrouillé pendant le déplacement.", parent=fenetre):
         return
-    if not fermer_coffre():
+    if not fermer_coffre(fenetre):
         messagebox.showerror("Coffre", "Impossible de verrouiller le coffre : ferme les fenêtres "
                              "qui utilisent des tickets, puis réessaie.", parent=fenetre)
         return
@@ -148,4 +237,7 @@ def fenetre_stockage():
 
 
 if __name__ == "__main__":
-    fenetre_stockage()
+    if "--verrouiller" in sys.argv:
+        verrouiller_depuis_icone()
+    else:
+        fenetre_stockage()

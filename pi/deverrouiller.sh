@@ -22,6 +22,10 @@ fi
 if gocryptfs -extpass zenity -extpass --password -extpass "--title=Coffre du poste comptable" \
              "$COFFRE" "$DONNEES"; then
     notify-send "Poste comptable" "Coffre déverrouillé"
+    # Relance le surveillant s'il a été arrêté par « Verrouiller le coffre »
+    if ! pgrep -u "$(id -u)" -f surveillant.py > /dev/null; then
+        ( cd "$PROJET/src" && setsid python3 surveillant.py > /dev/null 2>&1 & )
+    fi
 else
     zenity --error --title="Coffre" --text="Mot de passe incorrect (ou annulé).\nClique à nouveau sur l'icône pour réessayer."
 fi
